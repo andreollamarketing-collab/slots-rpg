@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-br">\>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slots RPG — Tracker Gamificado</title>
+  <style>
+    :root{ --bg:#0b0f1e;--bg2:#0f1430;--panel:#151a2d;--muted:#8a93b2;--text:#e7e9f7;--primary:#6aa5ff;--accent:#8ef5a0;--danger:#ff6b6b;--warn:#ffd166;--ring:#2a345d;--radius:18px }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1200px 800px at 20% -10%, #172046 0%, transparent 60%),linear-gradient(180deg,#0b0f1e,#11162b);color:var(--text);font:500 16px/1.5 Inter,system-ui,Segoe UI,Roboto,Arial}
+    .container{max-width:1120px;margin:18px auto 120px; padding:0 16px}
+    header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:12px 0 18px}
+    .brand{display:flex;gap:10px;align-items:center}
+    .logo{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#1a2150,#2f5fff);box-shadow:0 10px 30px rgba(42,79,255,.25)}
+    .title{font-weight:900;letter-spacing:.4px;font-size:20px}
+    .level-wrap{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#101737;border:1px solid var(--ring)}
+    .level-wrap .bar{position:relative;width:200px;height:10px;border-radius:999px;background:#0c1230;overflow:hidden}
+    .level-wrap .bar>i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#26ffa0,#6aa5ff)}
+    .level-wrap .meta{font-size:13px;color:var(--muted)}
+    .tabs{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#0d1227,rgba(13,18,39,.6));backdrop-filter:blur(6px);display:flex;gap:8px;padding:8px;border-bottom:1px solid #1d2341}
+    .tab{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;border-radius:12px;background:#11183a;border:1px solid #222b55;color:#cbd3f7;cursor:pointer;font-weight:700}
+    .tab.active{outline:2px solid #3355ff;background:#132055}
+    .row{display:grid;gap:16px}
+    .grid-3{grid-template-columns:2fr 2fr 1.5fr}
+    .grid-2{grid-template-columns:1fr 1fr}
+    @media (max-width:1080px){.grid-3{grid-template-columns:1fr}}
+    @media (max-width:920px){.grid-2{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid #212743;border-radius:var(--radius);padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .muted{color:var(--muted);font-size:14px}
+    label{display:block;margin:8px 0 6px;font-weight:600}
+    input[type="text"], input[type="number"], input[type="date"], select{width:100%;background:var(--bg2);border:1px solid var(--ring);color:var(--text);padding:10px 12px;border-radius:12px}
+    input[type="checkbox"]{transform:scale(1.1);margin-right:8px}
+    .btn{background:var(--primary);border:none;color:#071127;padding:10px 14px;border-radius:12px;font-weight:800;cursor:pointer;transition:.2s;box-shadow:0 6px 16px rgba(106,165,255,.25)}
+    .btn:hover{filter:brightness(1.08)}
+    .btn-outline{background:transparent;color:var(--primary);border:1px solid var(--primary)}
+    .btn-danger{background:var(--danger);color:white}
+    .btn-muted{background:#20294b;color:var(--text)}
+    .right{margin-left:auto}
+    .tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#1e2440;border:1px solid #2a345d;color:var(--muted);font-size:12px}
+    .card{background:#0f1430;border:1px dashed #2a345d;padding:12px;border-radius:12px}
+    .divider{height:1px;background:#232a44;margin:10px 0}
+    .hearts{display:flex;gap:6px;align-items:center}
+    .heart{font-size:26px;cursor:pointer;transition:transform .15s ease}
+    .heart:hover{transform:scale(1.1)}
+    .heart[data-empty="true"]{filter:grayscale(100%);opacity:.7}
+    .store li{display:flex;align-items:center;justify-content:space-between;margin:6px 0;padding:10px;background:#141a34;border:1px solid #263158;border-radius:12px}
+    .task-row{display:flex;gap:8px;align-items:center;margin:6px 0}
+    .task-row input[type="text"]{flex:1}
+    .task-row.done input[type="text"]{text-decoration:line-through;opacity:.7}
+    .task-meta{display:flex;gap:8px;flex-wrap:wrap}
+    .hidden{display:none}
+    .savebar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(960px,92%);display:flex;gap:10px;justify-content:flex-end;align-items:center;background:#0f1438;border:1px solid #1f2a55;border-radius:16px;padding:10px 12px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+    .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+    .confetti i{position:absolute;font-size:18px;animation:drop 1100ms linear forwards}
+    @keyframes drop{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo"><span>🎲</span></div>
+        <div>
+          <div class="title">Slots RPG — Tracker Gamificado</div>
+          <div class="muted">Foco diário com XP, streak e recompensas. Local + ☁️ Sync (Firebase opcional)</div>
+        </div>
+      </div>
+      <div class="level-wrap">
+        <strong id="level">Lv 1</strong>
+        <div class="bar"><i id="levelBar" style="transform:scaleX(0)"></i></div>
+        <div class="meta"><span id="toNext">0</span> XP até o próximo nível</div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-view="day">🗓️ Dia</button>
+      <button class="tab" data-view="boss">👹 Boss</button>
+      <button class="tab" data-view="store">🛒 Loja</button>
+      <button class="tab" data-view="profile">🏅 Perfil</button>
+    </nav>
+
+    <main>
+      <section id="view-day">
+        <div class="row grid-3">
+          <section class="panel">
+            <h3>Config do dia</h3>
+            <label>Data</label>
+            <input id="date" type="date" />
+            <label class="muted" style="margin-top:8px"><input id="gymDay" type="checkbox"/> Dia com academia (14:00–15:00)</label>
+            <label class="muted"><input id="buffOk" type="checkbox"/> Buff pós-treino (começou o 1º bloco ≤ 15:35)</label>
+            <div class="divider"></div>
+            <div class="muted" id="blockHints"></div>
+            <div class="divider"></div>
+            <div>
+              <strong>HP do dia:</strong>
+              <div id="heartsWrap" class="hearts" aria-label="Corações (clique para ajustar)">
+                <span class="heart" data-i="1">❤️</span>
+                <span class="heart" data-i="2">❤️</span>
+                <span class="heart" data-i="3">❤️</span>
+              </div>
+              <div class="muted" style="font-size:13px;margin-top:4px">Toque nos corações para aumentar/reduzir (0–3).</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3>Blocos do dia</h3>
+            <div id="blocks"></div>
+            <div class="divider"></div>
+            <button class="btn" id="calcXP">⚡ Calcular XP</button>
+          </section>
+
+          <section class="panel">
+            <h3>Extras</h3>
+            <div class="card">
+              <div class="flex" style="justify-content:space-between;align-items:center">
+                <strong>Rápidas (≤20 min) — 10 XP</strong>
+                <button class="btn btn-muted" id="addQuick">+ adicionar</button>
+              </div>
+              <div id="quickList" style="margin-top:6px"></div>
+            </div>
+            <div class="divider"></div>
+            <div class="card">
+              <strong>Dailies (5 XP cada)</strong>
+              <label class="flex"><input type="checkbox" class="daily" data-xp="5"> Dormi 21:30</label>
+              <label class="flex"><input type="checkbox" class="daily" data-xp="5"> Acordei 05:30</label>
+              <label class="flex"><input type="checkbox" class="daily" data-xp="5"> Revisão 18:30–19:00</label>
+              <label class="flex"><input type="checkbox" class="daily" data-xp="5"> Celular fora do quarto</label>
+            </div>
+            <div class="divider"></div>
+            <div class="card">
+              <strong>Resultado do dia</strong>
+              <div class="flex" style="gap:10px;align-items:center;flex-wrap:wrap">
+                <span class="muted">XP do dia:</span><span id="xpDay" class="tag">0</span>
+                <span class="muted">XP total:</span><span id="xpTotal" class="tag">0</span>
+                <span class="muted">Streak:</span><span id="streak" class="tag">0 🔥</span>
+              </div>
+              <label style="margin-top:8px">Vitória do dia</label>
+              <input id="winNote" type="text" placeholder="Escreva 1 vitória do dia"/>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-boss" class="hidden">
+        <div class="row grid-2">
+          <section class="panel">
+            <h3>Boss da semana</h3>
+            <label>Nome do Boss</label>
+            <input id="bossName" type="text" placeholder="Ex.: Estratégia Digital — esqueleto" />
+            <div class="flex" style="margin-top:8px;gap:10px;align-items:center">
+              <span class="muted">HP do Boss:</span>
+              <div id="bossHeartsWrap" class="hearts">
+                <span class="heart" data-i="1">💜</span>
+                <span class="heart" data-i="2">💜</span>
+                <span class="heart" data-i="3">💜</span>
+              </div>
+              <button class="btn btn-muted" id="bossHit">-1</button>
+              <button class="btn" id="bossKill">Derrotei (+100 XP)</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3>Vincular [L] ao Boss</h3>
+            <div class="muted">Liste as tarefas [L] do Boss (cada concluída tira 1 HP)</div>
+            <div id="bossLinks" class="card"></div>
+            <button class="btn btn-muted" id="addBossLink" style="margin-top:8px">+ adicionar vínculo</button>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-store" class="hidden">
+        <div class="panel">
+          <h3>Loja de Recompensas</h3>
+          <ul class="store" id="store">
+            <li><span>80 XP → 20 min vídeo/série</span><button class="btn btn-muted" data-cost="80">Resgatar</button></li>
+            <li><span>150 XP → Café especial / sobremesa</span><button class="btn btn-muted" data-cost="150">Resgatar</button></li>
+            <li><span>250 XP → 1h de jogo</span><button class="btn btn-muted" data-cost="250">Resgatar</button></li>
+            <li><span>400 XP → Cinema / mimo até R$30</span><button class="btn btn-muted" data-cost="400">Resgatar</button></li>
+            <li><span>700 XP → Drop maior até R$80</span><button class="btn btn-muted" data-cost="700">Resgatar</button></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="view-profile" class="hidden">
+        <div class="row grid-2">
+          <section class="panel">
+            <h3>Progresso</h3>
+            <p class="muted">Nível, streak e conquistas.</p>
+            <div class="level-wrap" style="margin:10px 0 14px">
+              <strong id="level2">Lv 1</strong>
+              <div class="bar"><i id="levelBar2" style="transform:scaleX(0)"></i></div>
+              <div class="meta"><span id="toNext2">0</span> XP até o próximo nível</div>
+            </div>
+            <div class="card">
+              <strong>Conquistas</strong>
+              <div id="achievements" class="flex" style="flex-wrap:wrap;gap:8px;margin-top:6px"></div>
+            </div>
+          </section>
+          <section class="panel">
+            <h3>☁️ Cloud Sync (Firebase)</h3>
+            <div class="muted" id="cloudStatus">Status: offline</div>
+            <div class="divider"></div>
+            <label>apiKey</label>
+            <input id="fbApiKey" type="text" placeholder="Cole aqui sua apiKey"/>
+            <label>authDomain</label>
+            <input id="fbAuthDomain" type="text" placeholder="ex.: seuapp.firebaseapp.com"/>
+            <label>projectId</label>
+            <input id="fbProjectId" type="text" placeholder="ex.: seu-projeto"/>
+            <label>appId (opcional)</label>
+            <input id="fbAppId" type="text" placeholder="ex.: 1:123:web:abc"/>
+            <div class="divider"></div>
+            <div class="flex" style="gap:8px;flex-wrap:wrap">
+              <button class="btn" id="fbConnect">Conectar Firebase</button>
+              <button class="btn btn-muted" id="cloudPush">Sync agora (↑ enviar)</button>
+              <button class="btn btn-outline" id="cloudPull">Puxar perfil (↓ receber)</button>
+              <button class="btn btn-danger right" id="fbDisconnect">Desconectar</button>
+            </div>
+            <p class="muted" style="margin-top:8px;font-size:13px">Dica: habilite <b>Auth anônima</b> e <b>Firestore</b> no Firebase Console. Hospede o arquivo via HTTPS (GitHub Pages/Netlify) para o login funcionar.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="savebar">
+    <span class="muted">Finalizar o dia?</span>
+    <button class="btn" id="saveDay">💾 Salvar dia (+XP)</button>
+    <button class="btn btn-outline" id="resetDay">↺ Reset dia</button>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, enableIndexedDbPersistence, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const STORAGE_KEY = 'slots_rpg_state_v4_cloud';
+  const FB_KEY = 'slots_rpg_fb_cfg_v1';
+
+  const state = {
+    xpTotal: 0, streak: 0, lastSaveDate: null, achievements: [],
+    day: { date: new Date().toISOString().slice(0,10), gym:false, buff:false, hearts:3, blocks:[], quick:[], xpDay:0, winNote:'', dailies:{sleep:false,wake:false,review:false,phoneOut:false} },
+    boss: { name:'', hearts:3, links:[] }
+  };
+
+  // Firebase holder
+  const fb = { app:null, auth:null, db:null, uid:null, ready:false };
+
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function load(){ const raw = localStorage.getItem(STORAGE_KEY); if(!raw) return; try{ Object.assign(state, JSON.parse(raw)); } catch(e) { console.warn('load fail', e); } }
+  function saveFbCfg(cfg){ localStorage.setItem(FB_KEY, JSON.stringify(cfg)); }
+  function loadFbCfg(){ try{ return JSON.parse(localStorage.getItem(FB_KEY)||'{}'); } catch(e){ return {}; } }
+
+  const sizeBase = s => s==='S'?10: s==='M'?25: 50;
+  const fmt = n => Math.round(n);
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+
+  function xpToLevel(xp){ const lvl=Math.floor(xp/500)+1; const cur=xp%500; return {lvl,pct:cur/500,toNext:500-cur}; }
+  function setBar(p){ $('#levelBar').style.transform=`scaleX(${p})`; $('#levelBar2').style.transform=`scaleX(${p})`; }
+  function setLevelUI(){ const {lvl,pct,toNext} = xpToLevel(state.xpTotal); $('#level').textContent=`Lv ${lvl}`; $('#level2').textContent=`Lv ${lvl}`; $('#toNext').textContent=toNext; $('#toNext2').textContent=toNext; setBar(pct); }
+
+  function confetti(amount=40){ const area=$('#confetti'); const emojis=['🎉','✨','🎊','🟡','🔵','🟣','🟢','⭐']; for(let i=0;i<amount;i++){ const el=document.createElement('i'); el.textContent=emojis[Math.floor(Math.random()*emojis.length)]; el.style.left=Math.random()*100+'%'; el.style.top=(Math.random()*-20)+'%'; el.style.animationDelay=(Math.random()*0.6)+'s'; area.appendChild(el); setTimeout(()=>el.remove(),1500);} }
+
+  // Tabs
+  $$('.tab').forEach(t=> t.addEventListener('click', ()=>{ $$('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); ['day','boss','store','profile'].forEach(v=> $('#view-'+v).classList.add('hidden')); $('#view-'+t.dataset.view).classList.remove('hidden'); }));
+
+  function mkBlock(label){ return { label, started:false, zero:false, tasks:[], xp:0 }; }
+  function defaultBlocks(){ return state.day.gym ? [ mkBlock('Bloco 1 (15:30–17:30)'), mkBlock('Bloco 2 (17:30–18:30)'), mkBlock('Noite (19:00–20:30)') ] : [ mkBlock('Bloco 1 (14:00–16:00)'), mkBlock('Bloco 2 (16:30–18:30)'), mkBlock('Noite (19:00–20:30)') ]; }
+  function applyHints(){ $('#blockHints').textContent = state.day.gym ? 'Dia com academia: priorize a tarefa mais pesada no Bloco 1 (pós-treino).' : 'Dia sem academia: comece pelo mais difícil no Bloco 1.'; }
+
+  function migrateOldBlock(b){ if(!b.tasks){ b.tasks=[]; } if(b.task && b.task.trim()!==''){ b.tasks.push({text:b.task,size:b.size||'M',done:false}); delete b.task; delete b.size; } return b; }
+
+  function renderBlocks(){ const wrap=$('#blocks'); wrap.innerHTML=''; state.day.blocks.forEach((b,idx)=>{ migrateOldBlock(b); const baseSum=b.tasks.filter(t=>t.done).reduce((s,t)=>s+sizeBase(t.size),0); const done=b.tasks.filter(t=>t.done).length; const el=document.createElement('div'); el.className='card'; el.innerHTML=`
+      <div class="flex" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <strong>${b.label}</strong>
+        <span class="tag">${done}/${b.tasks.length} feitos • Base: <b>${baseSum} XP</b></span>
+      </div>
+      <div class="task-meta" style="margin:6px 0 8px">
+        <label class="flex"><input type="checkbox" data-k="started" data-i="${idx}" ${b.started?'checked':''}/> Iniciei ≤3min (+10 XP)</label>
+        <label class="flex"><input type="checkbox" data-k="zero" data-i="${idx}" ${b.zero?'checked':''}/> Zero distrações (+10 XP)</label>
+        <div class="right flex"><span class="muted">XP do bloco:</span><strong class="tag" id="xp_b_${idx}">${fmt(b.xp)}</strong></div>
+      </div>
+      <div id="tasks_${idx}"></div>
+      <label style="margin-top:8px">Adicionar tarefa</label>
+      <input type="text" data-add="${idx}" placeholder="Digite a tarefa e pressione Enter" />`;
+    wrap.appendChild(el); renderTasks(idx); }); }
+
+  function renderTasks(i){ const b=state.day.blocks[i]; const list=$(`#tasks_${i}`); list.innerHTML=''; b.tasks.forEach((t,ti)=>{ const row=document.createElement('div'); row.className='task-row'+(t.done?' done':''); row.innerHTML=`
+        <input type="checkbox" data-done="${i}:${ti}" ${t.done?'checked':''}/>
+        <input type="text" data-tt="${i}:${ti}" value="${t.text}"/>
+        <select data-tsize="${i}:${ti}">
+          <option value="S" ${t.size==='S'?'selected':''}>[S] 10 XP</option>
+          <option value="M" ${t.size==='M'?'selected':''}>[M] 25 XP</option>
+          <option value="L" ${t.size==='L'?'selected':''}>[L] 50 XP</option>
+        </select>
+        <span class="tag">${sizeBase(t.size)} XP</span>
+        <button class="btn btn-muted" data-tdel="${i}:${ti}">remover</button>`;
+      list.appendChild(row); }); }
+
+  function renderQuick(){ const w=$('#quickList'); w.innerHTML=''; if(state.day.quick.length===0){ const p=document.createElement('div'); p.className='muted'; p.textContent='Nenhuma rápida adicionada.'; w.appendChild(p); return;} state.day.quick.forEach((q,i)=>{ const row=document.createElement('div'); row.className='task-row'; row.innerHTML=`<input type="text" data-q="${i}" value="${q.text}" style="flex:1"/><span class=tag>+10 XP</span><button class="btn btn-muted" data-qdel="${i}">remover</button>`; w.appendChild(row); }); }
+
+  function renderHearts(){ $$('#heartsWrap .heart').forEach((h,idx)=>{ const on=(idx+1)<=state.day.hearts; h.dataset.empty=on?'false':'true'; h.textContent=on?'❤️':'🤍'; }); const bw=$('#bossHeartsWrap'); if(bw){ $$('#bossHeartsWrap .heart').forEach((h,idx)=>{ const on=(idx+1)<=state.boss.hearts; h.textContent=on?'💜':'🤍'; }); } }
+
+  function recalc(){ let combo=0, xpDay=0; state.day.blocks.forEach((b,idx)=>{ const base=b.tasks.filter(t=>t.done).reduce((s,t)=>s+sizeBase(t.size),0); let bonus=0; if(b.started){ bonus+=10; combo++; } else { combo=0; } if(b.zero){ bonus+=10 } const mult=1+Math.min(combo,3)*0.1; const buff=(state.day.gym && state.day.buff && idx===0)?10:0; b.xp=(base+bonus+buff)*mult; xpDay+=b.xp; }); xpDay += state.day.quick.length*10; $$('.daily').forEach(d=>{ if(d.checked) xpDay+=Number(d.dataset.xp||0); }); state.day.xpDay=fmt(xpDay); $('#xpDay').textContent=fmt(xpDay); state.day.blocks.forEach((b,i)=>{ const el=$(`#xp_b_${i}`); if(el) el.textContent=fmt(b.xp); }); }
+
+  function hydrate(){ $('#date').value=state.day.date||new Date().toISOString().slice(0,10); $('#gymDay').checked=!!state.day.gym; $('#buffOk').checked=!!state.day.buff; if(!state.day.blocks||state.day.blocks.length===0) state.day.blocks=defaultBlocks(); state.day.blocks = state.day.blocks.map(migrateOldBlock); renderBlocks(); renderQuick(); renderHearts(); applyHints(); recalc(); setLevelUI(); updateStats(); renderBossLinks(); loadFbCfgIntoUI(); }
+
+  function updateStats(){ $('#xpTotal').textContent=fmt(state.xpTotal); $('#streak').textContent=`${state.streak} 🔥`; }
+  function addAchievement(id,label){ if(!state.achievements.includes(id)){ state.achievements.push(id); const tag=document.createElement('span'); tag.className='tag'; tag.textContent=label; $('#achievements').appendChild(tag); save(); } }
+  function renderBossLinks(){ const box=$('#bossLinks'); if(!box) return; box.innerHTML=''; state.boss.links.forEach((t,i)=>{ const row=document.createElement('div'); row.className='task-row'; row.innerHTML=`<input type="text" data-bl="${i}" value="${t}" style="flex:1"/><button class="btn btn-muted" data-bldel="${i}">remover</button>`; box.appendChild(row); }); }
+
+  // -------- FIREBASE --------
+  function cloudStatus(txt){ $('#cloudStatus').textContent = `Status: ${txt}`; }
+  function loadFbCfgIntoUI(){ const cfg=loadFbCfg(); if(cfg.apiKey){ $('#fbApiKey').value=cfg.apiKey; $('#fbAuthDomain').value=cfg.authDomain||''; $('#fbProjectId').value=cfg.projectId||''; $('#fbAppId').value=cfg.appId||''; } }
+
+  async function fbInit(cfg){ try {
+      fb.app = initializeApp(cfg);
+      fb.auth = getAuth(fb.app);
+      fb.db = getFirestore(fb.app);
+      enableIndexedDbPersistence(fb.db).catch(()=>{});
+      cloudStatus('conectando...');
+      await signInAnonymously(fb.auth);
+      onAuthStateChanged(fb.auth, (user)=>{
+        if(user){ fb.uid=user.uid; fb.ready=true; cloudStatus(`online (uid ${fb.uid.slice(0,6)}...)`); }
+        else { fb.ready=false; cloudStatus('offline'); }
+      });
+    } catch(e){ cloudStatus('erro'); alert('Erro ao conectar Firebase: '+(e.message||e)); fb.ready=false; }
+  }
+
+  async function cloudPushAll(){ if(!fb.ready) return alert('Conecte ao Firebase primeiro.'); try{
+      // perfil
+      await setDoc(doc(fb.db,'users',fb.uid), {
+        xpTotal: state.xpTotal,
+        streak: state.streak,
+        lastSaveDate: state.lastSaveDate||null,
+        achievements: state.achievements||[],
+        updatedAt: serverTimestamp()
+      }, {merge:true});
+      // dia corrente (pela data)
+      await setDoc(doc(fb.db,'users',fb.uid,'days', state.day.date), {
+        day: state.day,
+        savedAt: serverTimestamp()
+      }, {merge:true});
+      confetti(24); alert('Sync enviado para a nuvem!');
+    }catch(e){ alert('Falha no sync: '+(e.message||e)); }
+  }
+
+  async function cloudPullProfile(){ if(!fb.ready) return alert('Conecte ao Firebase primeiro.'); try{
+      const snap = await getDoc(doc(fb.db,'users',fb.uid)); if(!snap.exists()){ return alert('Nenhum perfil na nuvem ainda.'); }
+      const data = snap.data();
+      // Merge simples (preferir o maior XP e maior streak)
+      if((data.xpTotal||0) > state.xpTotal) state.xpTotal = data.xpTotal;
+      if((data.streak||0) > state.streak) state.streak = data.streak;
+      state.lastSaveDate = data.lastSaveDate || state.lastSaveDate;
+      state.achievements = Array.from(new Set([...(state.achievements||[]), ...((data.achievements)||[])]));
+      updateStats(); setLevelUI(); save();
+      // puxar último dia, se existir
+      if(data.lastSaveDate){ const daySnap = await getDoc(doc(fb.db,'users',fb.uid,'days', data.lastSaveDate)); if(daySnap.exists()){ const d=daySnap.data(); if(confirm('Carregar o dia mais recente da nuvem e substituir o dia atual?')){ Object.assign(state.day, d.day); hydrate(); save(); } } }
+      alert('Perfil sincronizado da nuvem.');
+    }catch(e){ alert('Falha ao puxar da nuvem: '+(e.message||e)); }
+  }
+
+  // -------- LISTENERS --------
+  $('#date').addEventListener('change',()=>{ state.day.date=$('#date').value; save(); });
+  $('#gymDay').addEventListener('change',()=>{ state.day.gym=$('#gymDay').checked; state.day.blocks=defaultBlocks(); hydrate(); save(); });
+  $('#buffOk').addEventListener('change',()=>{ state.day.buff=$('#buffOk').checked; recalc(); save(); });
+  $('#blocks').addEventListener('change',(e)=>{ const k=e.target.getAttribute('data-k'); if(k){ const i=Number(e.target.getAttribute('data-i')); const b=state.day.blocks[i]; if(!b)return; b[k]=e.target.checked; recalc(); save(); }});
+  $('#blocks').addEventListener('keydown',(e)=>{ if(e.target.hasAttribute('data-add') && e.key==='Enter'){ const i=Number(e.target.getAttribute('data-add')); const txt=e.target.value.trim(); if(!txt) return; state.day.blocks[i].tasks.push({text:txt,size:'M',done:false}); e.target.value=''; renderBlocks(); recalc(); save(); }});
+  $('#blocks').addEventListener('input',(e)=>{ if(e.target.hasAttribute('data-tt')){ const [bi,ti]=e.target.getAttribute('data-tt').split(':').map(Number); state.day.blocks[bi].tasks[ti].text=e.target.value; save(); } if(e.target.hasAttribute('data-tsize')){ const [bi,ti]=e.target.getAttribute('data-tsize').split(':').map(Number); state.day.blocks[bi].tasks[ti].size=e.target.value; recalc(); save(); } });
+  $('#blocks').addEventListener('change',(e)=>{ if(e.target.hasAttribute('data-done')){ const [bi,ti]=e.target.getAttribute('data-done').split(':').map(Number); const t=state.day.blocks[bi].tasks[ti]; t.done=e.target.checked; renderTasks(bi); recalc(); save(); } });
+  $('#blocks').addEventListener('click',(e)=>{ if(e.target.hasAttribute('data-tdel')){ const [bi,ti]=e.target.getAttribute('data-tdel').split(':').map(Number); state.day.blocks[bi].tasks.splice(ti,1); renderBlocks(); recalc(); save(); } });
+  $('#addQuick').addEventListener('click',()=>{ state.day.quick.push({text:''}); renderQuick(); recalc(); save(); });
+  $('#quickList').addEventListener('input',(e)=>{ if(e.target.hasAttribute('data-q')){ const i=Number(e.target.getAttribute('data-q')); state.day.quick[i].text=e.target.value; save(); }});
+  $('#quickList').addEventListener('click',(e)=>{ if(e.target.hasAttribute('data-qdel')){ const i=Number(e.target.getAttribute('data-qdel')); state.day.quick.splice(i,1); renderQuick(); recalc(); save(); } });
+  $$('.daily').forEach(d=> d.addEventListener('change',()=>{ recalc(); save(); }));
+  $('#heartsWrap').addEventListener('click',(e)=>{ const i=Number(e.target.getAttribute('data-i')); if(!i) return; state.day.hearts=(i===state.day.hearts)? i-1 : i; state.day.hearts=clamp(state.day.hearts,0,3); renderHearts(); save(); });
+  $('#bossHeartsWrap').addEventListener('click',(e)=>{ const i=Number(e.target.getAttribute('data-i')); if(!i) return; state.boss.hearts=(i===state.boss.hearts)? i-1 : i; state.boss.hearts=clamp(state.boss.hearts,0,3); renderHearts(); save(); });
+  $('#bossName').addEventListener('input',()=>{ state.boss.name=$('#bossName').value; save(); });
+  $('#bossHit').addEventListener('click',()=>{ state.boss.hearts=clamp(state.boss.hearts-1,0,3); renderHearts(); save(); });
+  $('#bossKill').addEventListener('click',()=>{ state.xpTotal+=100; confetti(); setLevelUI(); updateStats(); state.boss.hearts=0; renderHearts(); addAchievement('bosskill','Matou um Boss!'); save(); });
+  $('#addBossLink').addEventListener('click',()=>{ state.boss.links.push(''); renderBossLinks(); save(); });
+  $('#bossLinks').addEventListener('input',(e)=>{ if(e.target.hasAttribute('data-bl')){ const i=Number(e.target.getAttribute('data-bl')); state.boss.links[i]=e.target.value; save(); }});
+  $('#bossLinks').addEventListener('click',(e)=>{ if(e.target.hasAttribute('data-bldel')){ const i=Number(e.target.getAttribute('data-bldel')); state.boss.links.splice(i,1); renderBossLinks(); save(); }});
+  $('#calcXP').addEventListener('click',()=>{ recalc(); confetti(22); });
+
+  $('#saveDay').addEventListener('click',async()=>{
+    recalc();
+    const today = state.day.date || new Date().toISOString().slice(0,10);
+    if(state.lastSaveDate){ const prev=new Date(state.lastSaveDate); const cur=new Date(today); const diff=Math.round((cur-prev)/(1000*60*60*24)); state.streak = (diff===1)? (state.streak+1) : (diff===0? state.streak : 1); } else { state.streak=1; }
+    state.lastSaveDate=today;
+    state.xpTotal += state.day.xpDay; updateStats(); setLevelUI(); save();
+    if(state.day.xpDay>=120) addAchievement('daily120','Baú Diário (120+ XP)');
+    if(state.streak>=3) addAchievement('streak3','Streak 3'); if(state.streak>=7) addAchievement('streak7','Streak 7');
+    if(state.xpTotal>=100) addAchievement('xp100','100 XP'); if(state.xpTotal>=500) addAchievement('xp500','500 XP'); if(state.xpTotal>=1000) addAchievement('xp1000','1000 XP');
+    confetti(45); alert(`Dia salvo! +${state.day.xpDay} XP. Streak: ${state.streak}`);
+    // cloud push
+    if(fb.ready){ await cloudPushAll(); }
+    // reset dia
+    const keepGym=state.day.gym; state.day={ date:new Date().toISOString().slice(0,10), gym:keepGym, buff:false, hearts:3, blocks:[], quick:[], xpDay:0, winNote:'', dailies:{sleep:false,wake:false,review:false,phoneOut:false} }; state.day.blocks=defaultBlocks(); hydrate(); save();
+  });
+
+  $('#resetDay').addEventListener('click',()=>{ if(!confirm('Resetar o dia?')) return; const keepGym=state.day.gym; state.day={ date:state.day.date, gym:keepGym, buff:false, hearts:3, blocks:[], quick:[], xpDay:0, winNote:'', dailies:{sleep:false,wake:false,review:false,phoneOut:false} }; state.day.blocks=defaultBlocks(); hydrate(); save(); });
+
+  $('#store').addEventListener('click',(e)=>{ if(e.target.tagName==='BUTTON'){ const cost=Number(e.target.getAttribute('data-cost')); if(state.xpTotal<cost) return alert('XP insuficiente.'); if(confirm(`Gastar ${cost} XP?`)){ state.xpTotal -= cost; updateStats(); setLevelUI(); save(); confetti(18); } } });
+
+  // Cloud UI
+  $('#fbConnect').addEventListener('click', async()=>{ const cfg={ apiKey:$('#fbApiKey').value.trim(), authDomain:$('#fbAuthDomain').value.trim(), projectId:$('#fbProjectId').value.trim(), appId:$('#fbAppId').value.trim() }; if(!cfg.apiKey||!cfg.projectId){ return alert('Informe apiKey e projectId.'); } saveFbCfg(cfg); await fbInit(cfg); });
+  $('#cloudPush').addEventListener('click', cloudPushAll);
+  $('#cloudPull').addEventListener('click', cloudPullProfile);
+  $('#fbDisconnect').addEventListener('click', async()=>{ try{ if(fb.auth) await signOut(fb.auth); }catch(e){} localStorage.removeItem(FB_KEY); fb.app=fb.auth=fb.db=null; fb.uid=null; fb.ready=false; cloudStatus('offline'); alert('Desconectado.'); });
+
+  // INIT
+  load(); if(!state.day || !state.day.date) state.day.date=new Date().toISOString().slice(0,10); if(!state.day.blocks||state.day.blocks.length===0) state.day.blocks=defaultBlocks(); hydrate();
+  // Auto init Firebase if config exists
+  const prevCfg = loadFbCfg(); if(prevCfg && prevCfg.apiKey){ fbInit(prevCfg); }
+})();
+</script>
+</body>
+</html>
